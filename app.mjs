@@ -1,0 +1,253 @@
+import { readScore } from './score.mjs';
+
+const STORAGE_KEY = 'mattik-table-tennis-score:v1';
+const defaultNames = ['Игрок 1', 'Игрок 2'];
+const dateFormat = new Intl.DateTimeFormat('ru', { dateStyle: 'medium', timeStyle: 'short' });
+const byId = (id) => document.getElementById(id);
+const players = [...document.querySelectorAll('[data-player]')];
+const dialog = byId('setup');
+const settings = byId('settings');
+const matchScore = byId('match-score');
+const scoreLeft = document.createElement('span');
+const scoreRight = document.createElement('span');
+scoreLeft.className = 'score-left';
+scoreRight.className = 'score-right';
+matchScore.append(scoreLeft, ' : ', scoreRight);
+const freshMatch = () => ({ names: defaultNames, bestOf: 5, pointsToWin: 11, firstServer: 0, rallies: [], nextGame: false });
+
+function loadState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (saved) {
+      const { history, ...match } = saved;
+      return {
+        history: Array.isArray(history) ? history : [],
+        match: (match.pointsToWin === undefined || [11, 21].includes(match.pointsToWin)) &&
+          (match.gameServers === undefined || (Array.isArray(match.gameServers) &&
+            match.gameServers.every((server) => server === 0 || server === 1))) &&
+          [1, 3, 5, 7].includes(match.bestOf) && [0, 1].includes(match.firstServer) &&
+          Array.isArray(match.names) && match.names.length === 2 &&
+          match.names.every((name) => typeof name === 'string' && name.length > 0 && name.length <= 28) &&
+          Array.isArray(match.rallies) && match.rallies.every((point) => point === 0 || point === 1) &&
+          typeof match.nextGame === 'boolean' ? match : freshMatch(),
+      };
+    }
+  } catch {
+    byId('storage-error').hidden = false;
+  }
+  return { match: freshMatch(), history: [] };
+}
+
+let { match, history } = loadState();
+let score = readScore(match);
+
+function currentResult() {
+  const { winner, wins, games } = score;
+  return { names: match.names, winner, wins, games, finishedAt: match.finishedAt };
+}
+
+function renderHistory() {
+  const results = score.winner < 0 ? history : [currentResult(), ...history];
+  byId('history-count').textContent = results.length;
+  byId('history-empty').hidden = results.length > 0;
+  byId('history-list').replaceChildren(...results.map(({ names, winner, wins, games, finishedAt }) => {
+    const entry = document.createElement('li');
+    const details = document.createElement('details');
+    const summary = document.createElement('summary');
+    const heading = document.createElement('span');
+    heading.className = 'history-players';
+    heading.textContent = names.join(' — ');
+    const total = document.createElement('strong');
+    total.textContent = wins.join(' : ');
+    summary.append(heading, total);
+
+    const outcome = document.createElement('p');
+    outcome.textContent = `Победитель · ${names[winner]}`;
+    const date = new Date(finishedAt);
+    if (!Number.isNaN(date.getTime())) {
+      const time = document.createElement('time');
+      time.dateTime = date.toISOString();
+      time.textContent = dateFormat.format(date);
+      outcome.append(' · ', time);
+    }
+    const gamesList = document.createElement('ol');
+    games.forEach((points, index) => {
+      const row = document.createElement('li');
+      row.textContent = `${index + 1}-я партия · ${points.join(' : ')}`;
+      gamesList.append(row);
+    });
+    details.append(summary, outcome, gamesList);
+    entry.append(details);
+    return entry;
+  }));
+}
+
+function update() {
+  const wasFinished = score.winner >= 0;
+  score = readScore(match);
+  const finished = score.winner >= 0;
+  if (finished) {
+    match.finishedAt ??= new Date().toISOString();
+  } else {
+    delete match.finishedAt;
+  }
+
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...match, history }));
+    byId('storage-error').hidden = true;
+  } catch {
+    byId('storage-error').hidden = false;
+  }
+  render();
+  if (wasFinished !== finished) renderHistory();
+}
+
+window.addEventListener('storage', (event) => {
+  if (event.key !== STORAGE_KEY) return;
+  ({ match, history } = loadState());
+  score = readScore(match);
+  render();
+  renderHistory();
+});
+
+function render() {
+  const { games, wins, gameOver, winner, game, points, server } = score;
+  const finished = winner >= 0;
+  byId('live-match').hidden = finished;
+  const result = byId('result');
+  result.hidden = !finished;
+  if (finished) {
+    result.dataset.winner = winner;
+    byId('winner-name').textContent = match.names[winner];
+  }
+  const decidingServe = !gameOver && server === null;
+  const format = match.bestOf === 1 ? 'Одна партия' : `До ${Math.ceil(match.bestOf / 2)} побед`;
+  byId('game-label').textContent = `Партия ${game}`;
+  byId('match-format').textContent = `${format} · До ${match.pointsToWin ?? 11} очков`;
+  scoreLeft.textContent = wins[0];
+  scoreRight.textContent = wins[1];
+  matchScore.setAttribute('aria-label', `Партии: ${match.names[0]} — ${wins[0]}, ${match.names[1]} — ${wins[1]}`);
+  byId('next-game').hidden = !gameOver || finished;
+  byId('court').classList.toggle('between-games', gameOver && !finished);
+  byId('undo').disabled = match.rallies.length === 0 && !canUndoServe();
+  byId('undo-label').textContent = canUndoServe() ? 'Отменить выбор подачи' : 'Отменить очко';
+
+  players.forEach((button, index) => {
+    const serving = !gameOver && server === index;
+    button.querySelector('.name').textContent = match.names[index];
+    const number = button.querySelector('.points');
+    number.textContent = decidingServe ? 'Выбрать' : points[index];
+    number.classList.toggle('pick-server', decidingServe);
+    button.querySelector('.serve').classList.toggle('visible', serving);
+    const label = decidingServe ? `${match.names[index]} подаёт первым`
+      : `${match.names[index]}, ${points[index]}${serving ? ', подача' : ''}${gameOver ? '' : '. Добавить очко'}`;
+    button.setAttribute('aria-label', label);
+    button.disabled = gameOver;
+  });
+
+  let status = gameOver ? 'Партия завершена' : `Подаёт ${match.names[server]}`;
+  if (decidingServe) status = 'Розыгрыш подачи. Выберите победителя.';
+  const changeEndsAt = Math.floor((match.pointsToWin ?? 11) / 2);
+  const lastScorer = match.rallies.at(-1);
+  if (!gameOver && score.deciding && points[lastScorer] === changeEndsAt &&
+    points[1 - lastScorer] < changeEndsAt) {
+    status = `Смена сторон · ${status}`;
+  }
+  byId('match-status').textContent = status;
+
+  const table = byId('game-results');
+  table.hidden = games.length === 0;
+  const headers = table.tHead.rows[0].cells;
+  headers[1].textContent = match.names[0];
+  headers[2].textContent = match.names[1];
+  byId('games').replaceChildren(...games.map((points, index) => {
+    const row = document.createElement('tr');
+    const gameNumber = document.createElement('th');
+    gameNumber.scope = 'row';
+    gameNumber.textContent = index + 1;
+    row.append(gameNumber);
+    row.insertCell().textContent = points[0];
+    row.insertCell().textContent = points[1];
+    return row;
+  }));
+  byId('empty').hidden = games.length > 0;
+}
+
+function canUndoServe() {
+  return !score.gameOver && score.points.every((points) => points === 0) && score.server !== null &&
+    match.gameServers !== undefined;
+}
+
+players.forEach((button, player) => {
+  button.addEventListener('click', () => {
+    if (score.gameOver) return;
+    if (score.server === null) {
+      match.gameServers[score.game - 1] = player;
+      update();
+      return;
+    }
+    match.rallies.push(player);
+    match.nextGame = false;
+    update();
+    if (score.winner >= 0) {
+      byId('winner-name').focus();
+    } else if (score.gameOver) {
+      byId('next-game').focus();
+    }
+  });
+});
+
+byId('undo').addEventListener('click', () => {
+  if (canUndoServe()) {
+    match.gameServers.pop();
+  } else {
+    match.rallies.pop();
+    match.nextGame = match.gameServers !== undefined && score.game > 1 &&
+      score.points[0] + score.points[1] === 1;
+  }
+  update();
+});
+
+byId('next-game').addEventListener('click', () => {
+  match.nextGame = true;
+  update();
+  players[0].focus();
+});
+
+byId('new-match').addEventListener('click', () => {
+  settings.elements.left.value = match.names[0] === defaultNames[0] ? '' : match.names[0];
+  settings.elements.right.value = match.names[1] === defaultNames[1] ? '' : match.names[1];
+  settings.elements.bestOf.value = match.bestOf;
+  settings.elements.pointsToWin.value = match.pointsToWin ?? 11;
+  settings.elements.firstServer.value = match.gameServers ? 'rally' : match.firstServer;
+  byId('replace-note').hidden = match.rallies.length === 0 || score.winner >= 0;
+  dialog.showModal();
+});
+
+byId('cancel').addEventListener('click', () => dialog.close());
+
+settings.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const form = new FormData(settings);
+  if (score.winner >= 0) history.unshift(currentResult());
+  const firstServer = form.get('firstServer');
+  match = {
+    ...freshMatch(),
+    names: [form.get('left').trim() || defaultNames[0], form.get('right').trim() || defaultNames[1]],
+    bestOf: Number(form.get('bestOf')),
+    pointsToWin: Number(form.get('pointsToWin')),
+    firstServer: firstServer === 'rally' ? 0 : Number(firstServer),
+    gameServers: firstServer === 'rally' ? [] : undefined,
+  };
+  dialog.close();
+  update();
+});
+
+render();
+renderHistory();
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch((error) => {
+    console.warn('Не удалось включить офлайн-режим', error);
+  });
+}

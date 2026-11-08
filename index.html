@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Карманное табло для настольного тенниса">
+  <title>Табло · Настольный теннис</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <main>
+    <header class="top">
+      <div class="brand">
+        <svg class="brand-icon" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+          <rect width="48" height="48" rx="13" fill="currentColor"/>
+          <path d="M13 34l7-7m-3-3a9 9 0 1 1 6 6l-3-3-3-3Z" stroke="white" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="35" cy="32" r="3" fill="#ffbc9f"/>
+        </svg>
+        <div><div class="eyebrow">Настольный теннис</div><h1>Табло</h1></div>
+      </div>
+      <button id="new-match" class="secondary" type="button">
+        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>
+        Новый матч
+      </button>
+    </header>
+    <p id="storage-error" role="status" hidden>Изменения не удалось сохранить на устройстве. Они доступны, пока эта страница открыта.</p>
+    <section id="live-match" aria-label="Текущий матч">
+      <div class="match-bar">
+        <span id="game-label"></span>
+        <span id="match-format"></span>
+      </div>
+      <div id="court" class="court">
+        <button type="button" class="player" data-player="0">
+          <span class="name"></span><span class="serve">● Подача</span>
+          <strong class="points">0</strong>
+        </button>
+        <button type="button" class="player" data-player="1">
+          <span class="name"></span><span class="serve">● Подача</span>
+          <strong class="points">0</strong>
+        </button>
+      </div>
+      <p id="match-status" role="status"></p>
+      <button id="next-game" type="button" hidden>Следующая партия</button>
+    </section>
+    <section id="result" class="result" aria-labelledby="winner-name" hidden>
+      <p class="eyebrow">Матч завершён · Победитель</p>
+      <h2 id="winner-name" tabindex="-1"></h2>
+    </section>
+    <div class="actions">
+      <button id="undo" class="secondary" type="button">
+        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M8 4 4 8l4 4M4 8h7a4 4 0 0 1 0 8H9"/></svg>
+        <span id="undo-label">Отменить очко</span>
+      </button>
+    </div>
+    <section class="summary" aria-labelledby="summary-title">
+      <div class="summary-head"><h2 id="summary-title">Счёт по партиям</h2><strong id="match-score"></strong></div>
+      <table id="game-results" aria-labelledby="summary-title" hidden>
+        <thead>
+          <tr><th scope="col">Партия</th><th scope="col" class="score-left"></th><th scope="col" class="score-right"></th></tr>
+        </thead>
+        <tbody id="games"></tbody>
+      </table>
+      <p id="empty">Завершённые партии появятся здесь.</p>
+    </section>
+    <details class="history">
+      <summary>История матчей <span id="history-count"></span></summary>
+      <p id="history-empty">Здесь появятся завершённые матчи.</p>
+      <ol id="history-list"></ol>
+    </details>
+  </main>
+  <dialog id="setup">
+    <form id="settings">
+      <h2>Новый матч</h2>
+      <p id="replace-note" hidden>Текущий счёт будет сброшен.</p>
+      <label>Игрок слева<input name="left" maxlength="28" placeholder="Игрок 1"></label>
+      <label>Игрок справа<input name="right" maxlength="28" placeholder="Игрок 2"></label>
+      <label>Формат<select name="bestOf">
+        <option value="1">Одна партия</option>
+        <option value="3">До двух побед</option>
+        <option value="5">До трёх побед</option>
+        <option value="7">До четырёх побед</option>
+      </select></label>
+      <label>Очков в партии<select name="pointsToWin">
+        <option value="11">До 11</option><option value="21">До 21</option>
+      </select></label>
+      <label>Первая подача<select name="firstServer">
+        <option value="0">Игрок слева, затем по очереди</option>
+        <option value="1">Игрок справа, затем по очереди</option>
+        <option value="rally">Розыгрыш перед каждой партией</option>
+      </select></label>
+      <div class="dialog-actions">
+        <button id="cancel" type="button" class="secondary">Отмена</button>
+        <button type="submit">Начать</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
