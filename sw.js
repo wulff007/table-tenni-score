@@ -1,5 +1,5 @@
 const prefix = `table-tennis:${self.registration.scope}:`;
-const cacheName = `${prefix}v7`;
+const cacheName = `${prefix}v8`;
 const files = [
   './', './index.html', './style.css', './app.mjs', './score.mjs',
   './manifest.webmanifest', './icon-192.png', './icon-512.png', './fonts/manrope.ttf',

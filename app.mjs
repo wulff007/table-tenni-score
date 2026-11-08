@@ -40,6 +40,41 @@ function loadState() {
 
 let { match, history } = loadState();
 let score = readScore(match);
+let screenLock = null;
+let requestingScreenLock = false;
+
+function shouldKeepScreenOn() {
+  return score.winner < 0 && document.visibilityState === 'visible' &&
+    (match.started === true || match.rallies.length > 0 || Boolean(match.gameServers?.length));
+}
+
+async function syncScreenLock() {
+  if (!navigator.wakeLock) return;
+
+  if (!shouldKeepScreenOn()) {
+    const lock = screenLock;
+    screenLock = null;
+    if (lock && !lock.released) await lock.release().catch(() => {});
+    return;
+  }
+  if (requestingScreenLock || (screenLock && !screenLock.released)) return;
+
+  requestingScreenLock = true;
+  try {
+    const lock = await navigator.wakeLock.request('screen');
+    if (shouldKeepScreenOn()) {
+      screenLock = lock;
+    } else {
+      await lock.release();
+    }
+  } catch {
+    // The browser or device may decline to keep the screen on.
+  } finally {
+    requestingScreenLock = false;
+  }
+}
+
+document.addEventListener('visibilitychange', syncScreenLock);
 
 function currentResult() {
   const { winner, wins, games } = score;
@@ -171,6 +206,7 @@ function render() {
     return row;
   }));
   byId('empty').hidden = games.length > 0;
+  void syncScreenLock();
 }
 
 function canUndoServe() {
@@ -181,6 +217,7 @@ function canUndoServe() {
 players.forEach((button, player) => {
   button.addEventListener('click', () => {
     if (score.gameOver) return;
+    match.started = true;
     if (score.server === null) {
       match.gameServers[score.game - 1] = player;
       update();
@@ -233,6 +270,7 @@ settings.addEventListener('submit', (event) => {
   const firstServer = form.get('firstServer');
   match = {
     ...freshMatch(),
+    started: true,
     names: [form.get('left').trim() || defaultNames[0], form.get('right').trim() || defaultNames[1]],
     bestOf: Number(form.get('bestOf')),
     pointsToWin: Number(form.get('pointsToWin')),

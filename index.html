@@ -73,26 +73,39 @@
       <ol id="history-list"></ol>
     </details>
   </main>
-  <dialog id="setup">
+  <dialog id="setup" aria-labelledby="setup-title">
     <form id="settings">
-      <h2>Новый матч</h2>
+      <h2 id="setup-title" tabindex="-1" autofocus>Новый матч</h2>
       <p id="replace-note" hidden>Текущий счёт будет сброшен.</p>
-      <label>Игрок слева<input name="left" maxlength="28" placeholder="Игрок 1"></label>
-      <label>Игрок справа<input name="right" maxlength="28" placeholder="Игрок 2"></label>
-      <label>Формат<select name="bestOf">
-        <option value="1">Одна партия</option>
-        <option value="3">До двух побед</option>
-        <option value="5">До трёх побед</option>
-        <option value="7">До четырёх побед</option>
-      </select></label>
-      <label>Очков в партии<select name="pointsToWin">
-        <option value="11">До 11</option><option value="21">До 21</option>
-      </select></label>
-      <label>Первая подача<select name="firstServer">
-        <option value="0">Игрок слева, затем по очереди</option>
-        <option value="1">Игрок справа, затем по очереди</option>
-        <option value="rally">Розыгрыш перед каждой партией</option>
-      </select></label>
+      <div class="setup-players">
+        <label>Игрок слева<input name="left" maxlength="28" placeholder="Игрок 1"></label>
+        <label>Игрок справа<input name="right" maxlength="28" placeholder="Игрок 2"></label>
+      </div>
+      <fieldset>
+        <legend>Формат матча</legend>
+        <div class="choices">
+          <label><input type="radio" name="bestOf" value="1" checked><span>1 партия</span></label>
+          <label><input type="radio" name="bestOf" value="3"><span>До 2 побед</span></label>
+          <label><input type="radio" name="bestOf" value="5"><span>До 3 побед</span></label>
+          <label><input type="radio" name="bestOf" value="7"><span>До 4 побед</span></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Очков в партии</legend>
+        <div class="choices">
+          <label><input type="radio" name="pointsToWin" value="11" checked><span>До 11</span></label>
+          <label><input type="radio" name="pointsToWin" value="21"><span>До 21</span></label>
+        </div>
+      </fieldset>
+      <fieldset aria-describedby="serve-help">
+        <legend>Первая подача</legend>
+        <div class="choices">
+          <label><input type="radio" name="firstServer" value="0" checked><span>Слева</span></label>
+          <label><input type="radio" name="firstServer" value="1"><span>Справа</span></label>
+          <label><input type="radio" name="firstServer" value="rally"><span>Розыгрыш</span></label>
+        </div>
+        <p id="serve-help">При розыгрыше подающего выбирают перед каждой партией.</p>
+      </fieldset>
       <div class="dialog-actions">
         <button id="cancel" type="button" class="secondary">Отмена</button>
         <button type="submit">Начать</button>
