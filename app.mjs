@@ -7,6 +7,10 @@ const byId = (id) => document.getElementById(id);
 const players = [...document.querySelectorAll('[data-player]')];
 const dialog = byId('setup');
 const settings = byId('settings');
+const pageHeader = byId('page-header');
+const matchActions = byId('match-actions');
+const newMatch = byId('new-match');
+const keepScreenOn = byId('keep-screen-on');
 const matchScore = byId('match-score');
 const scoreLeft = document.createElement('span');
 const scoreRight = document.createElement('span');
@@ -42,16 +46,23 @@ let { match, history } = loadState();
 let score = readScore(match);
 let screenLock = null;
 let requestingScreenLock = false;
+let screenLockRetry;
 
-function shouldKeepScreenOn() {
-  return score.winner < 0 && document.visibilityState === 'visible' &&
+function isMatchInProgress() {
+  return score.winner < 0 &&
     (match.started === true || match.rallies.length > 0 || Boolean(match.gameServers?.length));
 }
 
-async function syncScreenLock() {
+function shouldKeepScreenOn() {
+  return document.visibilityState === 'visible' && isMatchInProgress();
+}
+
+async function syncScreenLock(retry = true) {
   if (!navigator.wakeLock) return;
 
   if (!shouldKeepScreenOn()) {
+    clearTimeout(screenLockRetry);
+    keepScreenOn.hidden = true;
     const lock = screenLock;
     screenLock = null;
     if (lock && !lock.released) await lock.release().catch(() => {});
@@ -59,22 +70,39 @@ async function syncScreenLock() {
   }
   if (requestingScreenLock || (screenLock && !screenLock.released)) return;
 
+  clearTimeout(screenLockRetry);
   requestingScreenLock = true;
   try {
     const lock = await navigator.wakeLock.request('screen');
-    if (shouldKeepScreenOn()) {
-      screenLock = lock;
-    } else {
+    if (!shouldKeepScreenOn()) {
       await lock.release();
+      return;
     }
+    if (lock.released) throw new Error('Screen lock already released');
+    screenLock = lock;
+    keepScreenOn.hidden = true;
+    lock.addEventListener('release', () => {
+      if (screenLock !== lock) return;
+      screenLock = null;
+      keepScreenOn.hidden = !shouldKeepScreenOn();
+    }, { once: true });
   } catch {
-    // The browser or device may decline to keep the screen on.
+    if (shouldKeepScreenOn()) {
+      if (retry) {
+        screenLockRetry = setTimeout(() => void syncScreenLock(false), 500);
+      } else {
+        keepScreenOn.hidden = false;
+      }
+    }
   } finally {
     requestingScreenLock = false;
   }
 }
 
-document.addEventListener('visibilitychange', syncScreenLock);
+document.addEventListener('visibilitychange', () => void syncScreenLock());
+window.addEventListener('pageshow', () => void syncScreenLock());
+window.addEventListener('focus', () => void syncScreenLock());
+keepScreenOn.addEventListener('click', () => void syncScreenLock(false));
 
 function currentResult() {
   const { winner, wins, games } = score;
@@ -148,6 +176,11 @@ window.addEventListener('storage', (event) => {
 function render() {
   const { games, wins, gameOver, winner, game, points, server } = score;
   const finished = winner >= 0;
+  const inProgress = isMatchInProgress();
+  pageHeader.hidden = inProgress;
+  byId('match-history').hidden = inProgress;
+  const newMatchContainer = inProgress ? matchActions : pageHeader;
+  if (newMatch.parentElement !== newMatchContainer) newMatchContainer.append(newMatch);
   byId('live-match').hidden = finished;
   const result = byId('result');
   result.hidden = !finished;
@@ -251,7 +284,7 @@ byId('next-game').addEventListener('click', () => {
   players[0].focus();
 });
 
-byId('new-match').addEventListener('click', () => {
+newMatch.addEventListener('click', () => {
   settings.elements.left.value = match.names[0] === defaultNames[0] ? '' : match.names[0];
   settings.elements.right.value = match.names[1] === defaultNames[1] ? '' : match.names[1];
   settings.elements.bestOf.value = match.bestOf;
@@ -279,6 +312,7 @@ settings.addEventListener('submit', (event) => {
   };
   dialog.close();
   update();
+  players[0].focus();
 });
 
 render();

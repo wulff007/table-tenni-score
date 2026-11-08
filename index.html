@@ -14,7 +14,7 @@
 </head>
 <body>
   <main>
-    <header class="top">
+    <header id="page-header" class="top">
       <div class="brand">
         <svg class="brand-icon" viewBox="0 0 48 48" fill="none" aria-hidden="true">
           <rect width="48" height="48" rx="13" fill="currentColor"/>
@@ -45,13 +45,14 @@
         </button>
       </div>
       <p id="match-status" role="status"></p>
+      <button id="keep-screen-on" class="secondary" type="button" hidden>Оставить экран включённым</button>
       <button id="next-game" type="button" hidden>Следующая партия</button>
     </section>
     <section id="result" class="result" aria-labelledby="winner-name" hidden>
       <p class="eyebrow">Матч завершён · Победитель</p>
       <h2 id="winner-name" tabindex="-1"></h2>
     </section>
-    <div class="actions">
+    <div id="match-actions" class="actions">
       <button id="undo" class="secondary" type="button">
         <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M8 4 4 8l4 4M4 8h7a4 4 0 0 1 0 8H9"/></svg>
         <span id="undo-label">Отменить очко</span>
@@ -67,7 +68,7 @@
       </table>
       <p id="empty">Завершённые партии появятся здесь.</p>
     </section>
-    <details class="history">
+    <details id="match-history" class="history">
       <summary>История матчей <span id="history-count"></span></summary>
       <p id="history-empty">Здесь появятся завершённые матчи.</p>
       <ol id="history-list"></ol>
