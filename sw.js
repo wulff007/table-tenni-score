@@ -1,8 +1,8 @@
 const prefix = `table-tennis:${self.registration.scope}:`;
-const cacheName = `${prefix}v18`;
+const cacheName = `${prefix}v19`;
 const files = [
   './', './index.html', './style.css', './app.mjs', './score.mjs',
-  './match-actions.mjs', './room-client.mjs', './room-ui.mjs', './room-config.mjs', './vendor/qrcode.mjs',
+  './match-actions.mjs', './room-client.mjs', './room-ui.mjs', './room-scanner.mjs', './vendor/jsqr.mjs', './room-config.mjs', './vendor/qrcode.mjs',
   './manifest.webmanifest', './icon-192.png', './icon-512.png', './fonts/manrope.ttf',
 ];
 

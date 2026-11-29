@@ -7,7 +7,7 @@ import { RoomStore } from './store.mjs';
 
 const publicFiles = new Set([
   'index.html', 'app.mjs', 'style.css', 'score.mjs', 'match-actions.mjs',
-  'room-client.mjs', 'room-ui.mjs', 'room-config.mjs', 'sw.js', 'manifest.webmanifest',
+  'room-client.mjs', 'room-ui.mjs', 'room-scanner.mjs', 'vendor/jsqr.mjs', 'room-config.mjs', 'sw.js', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'fonts/manrope.ttf', 'vendor/qrcode.mjs',
 ]);
 const mime = {

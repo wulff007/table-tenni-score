@@ -439,3 +439,8 @@ input:not([type="radio"]) {
 #online-dialog #online-error { color: #a13f32; }
 #online-qr img { display: block; width: 100%; max-width: 20rem; margin: auto; image-rendering: pixelated; }
 .playing .online-bar { margin: 0 0 .3rem; }
+
+#online-scan { width: 100%; min-height: 3rem; }
+#online-video { display: block; width: 100%; max-height: 35svh; object-fit: cover; border-radius: 1rem; background: #172033; }
+#online-camera > * + * { margin-top: .6rem; }
+#online-scan-note:empty { display: none; }

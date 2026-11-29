@@ -143,6 +143,13 @@
       <p id="online-note">Каждый, у кого есть ссылка, сможет управлять этим матчем. Комната хранится сутки после последнего действия.</p>
     </section>
     <section id="online-join-section">
+      <button id="online-scan" class="secondary" type="button">Сканировать QR</button>
+      <div id="online-camera" hidden>
+        <video id="online-video" autoplay muted playsinline aria-label="Камера для сканирования QR"></video>
+        <p id="online-camera-note" role="status">Наведите камеру на QR с первого телефона.</p>
+        <button id="online-scan-stop" class="secondary" type="button">Выключить камеру</button>
+      </div>
+      <p id="online-scan-note" role="status"></p>
       <label>Ссылка на общий матч<input id="online-invitation" type="url" placeholder="https://tt.mattik.app/#room=…" spellcheck="false"></label>
       <p>При подключении текущий матч заменится общим. Личная история останется на устройстве.</p>
       <button id="online-join" type="button">Подключиться</button>

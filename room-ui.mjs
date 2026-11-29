@@ -1,10 +1,43 @@
 import qrcode from './vendor/qrcode.mjs';
+import { createRoomScanner } from './room-scanner.mjs';
 import { parseInvitation } from './room-client.mjs';
 
 export function setupRoomUI(room, getMatch) {
   const byId = (id) => document.getElementById(id);
   const dialog = byId('online-dialog');
   let busy = false;
+  function stopScanning() {
+    scanner.stop();
+    byId('online-camera').hidden = true;
+    byId('online-scan').hidden = false;
+  }
+  const scanner = createRoomScanner({
+    video: byId('online-video'),
+    onRead: (link) => {
+      stopScanning();
+      byId('online-invitation').value = link;
+      byId('online-scan-note').textContent = 'QR прочитан. Нажмите «Подключиться».';
+      byId('online-join').focus();
+    },
+    onHint: (hint) => { byId('online-camera-note').textContent = hint; },
+    onError: (message) => {
+      stopScanning();
+      byId('online-error').textContent = message;
+      byId('online-error').hidden = false;
+    },
+  });
+  byId('online-scan').addEventListener('click', () => {
+    byId('online-error').hidden = true;
+    byId('online-scan-note').textContent = '';
+    byId('online-scan').hidden = true;
+    byId('online-camera').hidden = false;
+    byId('online-camera-note').textContent = 'Включаем камеру…';
+    scanner.start();
+  });
+  byId('online-scan-stop').addEventListener('click', stopScanning);
+  dialog.addEventListener('close', stopScanning);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stopScanning(); });
+  window.addEventListener('pagehide', stopScanning);
 
   function refresh() {
     byId('online-create').hidden = room.active;
@@ -24,6 +57,7 @@ export function setupRoomUI(room, getMatch) {
 
   async function run(operation) {
     if (busy) return;
+    stopScanning();
     busy = true;
     byId('online-error').hidden = true;
     for (const button of dialog.querySelectorAll('button')) button.disabled = true;
