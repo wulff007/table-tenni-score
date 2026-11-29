@@ -1,7 +1,4 @@
 import { readScore } from './score.mjs';
-import { applyAction, canUndoServe as matchCanUndoServe } from './match-actions.mjs';
-import { LanRoom } from './lan-room.mjs';
-import { setupLanUI } from './lan-ui.mjs';
 
 const STORAGE_KEY = 'mattik-table-tennis-score:v1';
 const defaultNames = ['Игрок 1', 'Игрок 2'];
@@ -47,24 +44,6 @@ function loadState() {
 
 let { match, history } = loadState();
 let score = readScore(match);
-let connectionStatus = { role: 'solo', writable: true, connected: false, count: 0, message: '' };
-const room = new LanRoom({
-  onState(state) {
-    const changedMatch = match.sharedMatchId !== state.matchId;
-    const localPause = changedMatch ? false : match.paused;
-    if (changedMatch && (match.sharedMatchId || room.role === 'guest') && score.winner >= 0) {
-      history.unshift(currentResult());
-    }
-    match = { ...state.match, sharedMatchId: state.matchId, paused: localPause };
-    update();
-    renderHistory();
-  },
-  onStatus(status) {
-    connectionStatus = status;
-    renderConnection();
-  },
-});
-setupLanUI(room, () => match);
 let screenLock = null;
 let requestingScreenLock = false;
 let screenLockRetry;
@@ -187,7 +166,7 @@ function update() {
 }
 
 window.addEventListener('storage', (event) => {
-  if (event.key !== STORAGE_KEY || room.role !== 'solo') return;
+  if (event.key !== STORAGE_KEY) return;
   ({ match, history } = loadState());
   score = readScore(match);
   render();
@@ -265,39 +244,12 @@ function render() {
     return row;
   }));
   byId('empty').hidden = games.length > 0;
-  renderConnection();
   void syncScreenLock();
 }
 
 function canUndoServe() {
-  return matchCanUndoServe(match, score);
-}
-
-function renderConnection() {
-  const { role, writable, count, message } = connectionStatus;
-  const shared = role !== 'solo';
-  byId('lan-status').textContent = message || (shared
-    ? (writable ? (role === 'host' ? `Общая игра · устройств ${count + 1}` : 'Общая игра · подключено')
-      : 'Ожидаем связь · откройте «Подключение»')
-    : '');
-  byId('lan-open').textContent = shared ? 'Подключение' : 'Играть вместе';
-  byId('lan-host').hidden = role === 'guest';
-  players.forEach((button) => { button.disabled = score.gameOver || !writable; });
-  byId('undo').disabled = !writable || (match.rallies.length === 0 && !canUndoServe());
-  byId('next-game').disabled = !writable;
-  newMatch.disabled = !writable;
-  byId('reset-statistics').disabled = shared;
-}
-
-function dispatchAction(action) {
-  if (room.role !== 'solo') return room.submit(action);
-  const next = applyAction(match, action);
-  if (!next) return false;
-  delete next.sharedMatchId;
-  if (action.type === 'start' && score.winner >= 0) history.unshift(currentResult());
-  match = next;
-  update();
-  return true;
+  return !score.gameOver && score.points.every((points) => points === 0) && score.server !== null &&
+    match.gameServers !== undefined;
 }
 
 byId('exit-match').addEventListener('click', () => {
@@ -313,7 +265,16 @@ byId('resume-match').addEventListener('click', () => {
 
 players.forEach((button, player) => {
   button.addEventListener('click', () => {
-    dispatchAction({ type: score.server === null ? 'serve' : 'point', player, game: score.game });
+    if (score.gameOver) return;
+    match.started = true;
+    if (score.server === null) {
+      match.gameServers[score.game - 1] = player;
+      update();
+      return;
+    }
+    match.rallies.push(player);
+    match.nextGame = false;
+    update();
     if (score.winner >= 0) {
       byId('winner-name').focus();
     } else if (score.gameOver) {
@@ -322,9 +283,21 @@ players.forEach((button, player) => {
   });
 });
 
-byId('undo').addEventListener('click', () => dispatchAction({ type: 'undo' }));
+byId('undo').addEventListener('click', () => {
+  if (canUndoServe()) {
+    match.gameServers.pop();
+  } else {
+    match.rallies.pop();
+    match.nextGame = match.gameServers !== undefined && score.game > 1 &&
+      score.points[0] + score.points[1] === 1;
+  }
+  update();
+});
+
 byId('next-game').addEventListener('click', () => {
-  if (dispatchAction({ type: 'next' })) players[0].focus();
+  match.nextGame = true;
+  update();
+  players[0].focus();
 });
 
 newMatch.addEventListener('click', () => {
@@ -346,7 +319,6 @@ byId('reset-statistics').addEventListener('click', () => {
 });
 byId('cancel-reset').addEventListener('click', () => resetDialog.close());
 byId('confirm-reset').addEventListener('click', () => {
-  if (room.role !== 'solo') return;
   const resetMatch = { ...freshMatch(), names: [...match.names] };
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...resetMatch, history: [] }));
@@ -367,8 +339,9 @@ byId('confirm-reset').addEventListener('click', () => {
 settings.addEventListener('submit', (event) => {
   event.preventDefault();
   const form = new FormData(settings);
+  if (score.winner >= 0) history.unshift(currentResult());
   const firstServer = form.get('firstServer');
-  const nextMatch = {
+  match = {
     ...freshMatch(),
     started: true,
     names: [form.get('left').trim() || defaultNames[0], form.get('right').trim() || defaultNames[1]],
@@ -377,8 +350,8 @@ settings.addEventListener('submit', (event) => {
     firstServer: firstServer === 'rally' ? 0 : Number(firstServer),
     gameServers: firstServer === 'rally' ? [] : undefined,
   };
-  if (!dispatchAction({ type: 'start', match: nextMatch })) return;
   dialog.close();
+  update();
   players[0].focus();
 });
 

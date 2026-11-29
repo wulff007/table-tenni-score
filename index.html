@@ -28,10 +28,6 @@
         Новый матч
       </button>
     </header>
-    <div class="connection-bar">
-      <button id="lan-open" class="secondary" type="button">Играть вместе</button>
-      <span id="lan-status" role="status"></span>
-    </div>
     <p id="storage-error" role="status" hidden>Изменения не удалось сохранить на устройстве. Они доступны, пока эта страница открыта.</p>
     <section id="live-match" aria-label="Текущий матч">
       <div class="match-bar">
@@ -127,35 +123,6 @@
     <div class="dialog-actions">
       <button id="cancel-reset" class="secondary" type="button" autofocus>Отмена</button>
       <button id="confirm-reset" class="danger" type="button">Сбросить всё</button>
-    </div>
-  </dialog>
-  <dialog id="lan-dialog" aria-labelledby="lan-title">
-    <h2 id="lan-title" tabindex="-1" autofocus>Общая игра по Wi‑Fi</h2>
-    <p>Откройте табло на обоих телефонах в одной Wi‑Fi сети. Создайте приглашение на одном, примите его на втором, затем передайте ответ обратно.</p>
-    <details class="lan-help">
-      <summary>Как работает общая игра</summary>
-      <p>Подключение заменит текущий матч на втором устройстве. Личная история останется. Любой участник сможет менять счёт и начинать новый матч.</p>
-      <p>Первый телефон должен оставаться открытым. После перезагрузки страницы потребуется новое подключение.</p>
-      <p>Сброс личной статистики доступен после отключения от общей игры.</p>
-    </details>
-    <p id="lan-step" role="status">Можно подключить несколько устройств, создав отдельное приглашение для каждого на первом телефоне.</p>
-    <p id="lan-error" role="alert" hidden></p>
-    <button id="lan-host" type="button" data-pair-action>Поделиться этим матчем</button>
-    <section id="lan-code" hidden aria-label="Код для второго устройства">
-      <div id="lan-qr"></div>
-      <label>Код для второго телефона<textarea id="lan-output" rows="2" readonly spellcheck="false"></textarea></label>
-      <button id="lan-copy" class="secondary" type="button" data-pair-action>Скопировать код</button>
-    </section>
-    <label>Код с другого телефона<textarea id="lan-input" rows="3" maxlength="20000" spellcheck="false" autocapitalize="off" placeholder="TT1.…"></textarea></label>
-    <div class="dialog-actions">
-      <button id="lan-scan" class="secondary" type="button" data-pair-action>Сканировать QR</button>
-      <button id="lan-apply" type="button" data-pair-action>Принять код</button>
-    </div>
-    <video id="lan-video" playsinline muted hidden></video>
-    <button id="lan-stop-camera" class="secondary" type="button" hidden>Закрыть камеру</button>
-    <div class="dialog-actions">
-      <button id="lan-disconnect" class="danger-link" type="button" data-pair-action>Отключиться</button>
-      <button id="lan-close" class="secondary" type="button">Закрыть</button>
     </div>
   </dialog>
 </body>
