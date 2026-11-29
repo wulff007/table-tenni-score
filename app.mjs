@@ -49,7 +49,7 @@ let requestingScreenLock = false;
 let screenLockRetry;
 
 function isMatchInProgress() {
-  return score.winner < 0 &&
+  return score.winner < 0 && !match.paused &&
     (match.started === true || match.rallies.length > 0 || Boolean(match.gameServers?.length));
 }
 
@@ -177,11 +177,15 @@ function render() {
   const { games, wins, gameOver, winner, game, points, server } = score;
   const finished = winner >= 0;
   const inProgress = isMatchInProgress();
+  document.body.classList.toggle('playing', inProgress && !gameOver);
   pageHeader.hidden = inProgress;
   byId('match-history').hidden = inProgress;
   const newMatchContainer = inProgress ? matchActions : pageHeader;
   if (newMatch.parentElement !== newMatchContainer) newMatchContainer.append(newMatch);
-  byId('live-match').hidden = finished;
+  byId('live-match').hidden = finished || match.paused === true;
+  byId('exit-match').hidden = !inProgress;
+  byId('resume-match').hidden = finished || match.paused !== true;
+  matchActions.hidden = match.paused === true;
   const result = byId('result');
   result.hidden = !finished;
   if (finished) {
@@ -207,6 +211,7 @@ function render() {
     number.textContent = decidingServe ? 'Выбрать' : points[index];
     number.classList.toggle('pick-server', decidingServe);
     button.querySelector('.serve').classList.toggle('visible', serving);
+    button.classList.toggle('serving', serving);
     const label = decidingServe ? `${match.names[index]} подаёт первым`
       : `${match.names[index]}, ${points[index]}${serving ? ', подача' : ''}${gameOver ? '' : '. Добавить очко'}`;
     button.setAttribute('aria-label', label);
@@ -246,6 +251,17 @@ function canUndoServe() {
   return !score.gameOver && score.points.every((points) => points === 0) && score.server !== null &&
     match.gameServers !== undefined;
 }
+
+byId('exit-match').addEventListener('click', () => {
+  match.paused = true;
+  update();
+  byId('resume-match').focus();
+});
+byId('resume-match').addEventListener('click', () => {
+  match.paused = false;
+  update();
+  players[0].focus();
+});
 
 players.forEach((button, player) => {
   button.addEventListener('click', () => {
@@ -295,6 +311,30 @@ newMatch.addEventListener('click', () => {
 });
 
 byId('cancel').addEventListener('click', () => dialog.close());
+
+const resetDialog = byId('reset-dialog');
+byId('reset-statistics').addEventListener('click', () => {
+  byId('reset-error').hidden = true;
+  resetDialog.showModal();
+});
+byId('cancel-reset').addEventListener('click', () => resetDialog.close());
+byId('confirm-reset').addEventListener('click', () => {
+  const resetMatch = { ...freshMatch(), names: [...match.names] };
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...resetMatch, history: [] }));
+  } catch {
+    byId('reset-error').hidden = false;
+    return;
+  }
+  match = resetMatch;
+  history = [];
+  score = readScore(match);
+  render();
+  renderHistory();
+  resetDialog.close();
+  newMatch.focus();
+});
+
 
 settings.addEventListener('submit', (event) => {
   event.preventDefault();

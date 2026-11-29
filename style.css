@@ -101,6 +101,8 @@ button:disabled { cursor: default; }
   --paper: #f0f5fc;
   --edge: #e2ebf8;
   --pressed: #e2ebfa;
+  --serving-paper: #d1dff4;
+  --serving-pressed: #bed1ee;
   display: grid;
   grid-template-rows: auto auto 1fr;
   gap: .35rem;
@@ -119,6 +121,8 @@ button:disabled { cursor: default; }
   --paper: #fcf1ec;
   --edge: #f5e5dd;
   --pressed: #fae5db;
+  --serving-paper: #f1d5c6;
+  --serving-pressed: #e9c2af;
 }
 .player:active:not(:disabled) { background: var(--pressed); }
 .name {
@@ -371,3 +375,58 @@ input:not([type="radio"]) {
     font-size: clamp(5rem, min(30vw, 18svh), 10rem);
   }
 }
+
+/* Keep the score within the available screen while a game is active. */
+.playing main {
+  max-width: none;
+  min-height: 100svh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: max(.5rem, env(safe-area-inset-top)) .5rem max(.25rem, env(safe-area-inset-bottom));
+}
+.playing #live-match { flex: 1; display: flex; flex-direction: column; }
+.playing .match-bar { margin: 0 .25rem .4rem; flex-wrap: wrap; }
+.playing .court {
+  flex: 1;
+  min-height: 0;
+  grid-auto-rows: 1fr;
+}
+.playing .court .player {
+  min-height: 0;
+  grid-template-rows: auto auto 1fr;
+  padding: .5rem;
+  gap: .2rem;
+}
+.playing .court .name { min-height: 0; }
+.playing .court .points:not(.pick-server) {
+  font-size: clamp(4rem, min(35vw, 51svh), 28rem);
+  line-height: .85;
+}
+.playing .summary { display: none; }
+.playing #match-status { margin: .25rem 0; min-height: 1.2rem; font-size: .8rem; }
+.serve {
+  font-size: .85rem;
+  padding: .3rem .8rem;
+  letter-spacing: .06em;
+}
+.serving {
+  background: var(--serving-paper);
+  border: 7px solid var(--ink);
+  box-shadow: inset 0 0 0 2px white;
+}
+.player.serving:active:not(:disabled) { background: var(--serving-pressed); }
+.serving .serve { background: var(--ink); color: white; }
+.danger-link { background: transparent; color: #a13f32; font-size: .8rem; }
+.danger { background: #a13f32; color: white; }
+#reset-dialog p { margin: .85rem 0; font-size: .9rem; }
+#reset-error { color: #a13f32; }
+@media (orientation: portrait) {
+  .playing .court { grid-template-columns: minmax(0, 1fr); }
+  .playing .court .points:not(.pick-server) {
+    font-size: clamp(4rem, min(48vw, 29svh), 23rem);
+  }
+}
+
+#resume-match { display: block; width: 100%; margin-top: 1.25rem; min-height: 3.5rem; }
+#exit-match { background: transparent; color: var(--muted); font-size: .82rem; }

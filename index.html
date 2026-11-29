@@ -36,11 +36,11 @@
       </div>
       <div id="court" class="court">
         <button type="button" class="player" data-player="0">
-          <span class="name"></span><span class="serve">● Подача</span>
+          <span class="name"></span><span class="serve">● ПОДАЁТ</span>
           <strong class="points">0</strong>
         </button>
         <button type="button" class="player" data-player="1">
-          <span class="name"></span><span class="serve">● Подача</span>
+          <span class="name"></span><span class="serve">● ПОДАЁТ</span>
           <strong class="points">0</strong>
         </button>
       </div>
@@ -48,11 +48,13 @@
       <button id="keep-screen-on" class="secondary" type="button" hidden>Оставить экран включённым</button>
       <button id="next-game" type="button" hidden>Следующая партия</button>
     </section>
+    <button id="resume-match" type="button" hidden>Продолжить матч</button>
     <section id="result" class="result" aria-labelledby="winner-name" hidden>
       <p class="eyebrow">Матч завершён · Победитель</p>
       <h2 id="winner-name" tabindex="-1"></h2>
     </section>
     <div id="match-actions" class="actions">
+      <button id="exit-match" class="secondary" type="button" hidden>Выйти из игры</button>
       <button id="undo" class="secondary" type="button">
         <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M8 4 4 8l4 4M4 8h7a4 4 0 0 1 0 8H9"/></svg>
         <span id="undo-label">Отменить очко</span>
@@ -72,6 +74,7 @@
       <summary>История матчей <span id="history-count"></span></summary>
       <p id="history-empty">Здесь появятся завершённые матчи.</p>
       <ol id="history-list"></ol>
+      <button id="reset-statistics" class="danger-link" type="button">Сбросить всю статистику</button>
     </details>
   </main>
   <dialog id="setup" aria-labelledby="setup-title">
@@ -112,6 +115,15 @@
         <button type="submit">Начать</button>
       </div>
     </form>
+  </dialog>
+  <dialog id="reset-dialog" aria-labelledby="reset-title" aria-describedby="reset-description">
+    <h2 id="reset-title">Сбросить всю статистику?</h2>
+    <p id="reset-description">Вся история матчей, результаты партий и текущий счёт будут удалены. Имена игроков сохранятся. Настройки матча вернутся к начальным. Отменить сброс нельзя.</p>
+    <p id="reset-error" role="alert" hidden>Не удалось удалить данные. Попробуйте ещё раз.</p>
+    <div class="dialog-actions">
+      <button id="cancel-reset" class="secondary" type="button" autofocus>Отмена</button>
+      <button id="confirm-reset" class="danger" type="button">Сбросить всё</button>
+    </div>
   </dialog>
 </body>
 </html>
