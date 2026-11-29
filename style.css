@@ -430,3 +430,20 @@ input:not([type="radio"]) {
 
 #resume-match { display: block; width: 100%; margin-top: 1.25rem; min-height: 3.5rem; }
 #exit-match { background: transparent; color: var(--muted); font-size: .82rem; }
+
+.connection-bar { display: flex; align-items: center; gap: .5rem; margin: .6rem 0; }
+#lan-open { min-height: 36px; padding: .3rem .65rem; font-size: .75rem; flex: none; }
+#lan-status { font-size: .75rem; color: var(--muted); overflow-wrap: anywhere; }
+#lan-dialog > * + * { margin-top: .75rem; }
+#lan-dialog p { font-size: .85rem; color: var(--muted); }
+#lan-error { color: #a13f32 !important; }
+#lan-dialog textarea {
+  width: 100%; min-height: 3rem; resize: vertical; padding: .5rem;
+  border: 1px solid var(--line); border-radius: .5rem;
+  font: .8rem monospace; color: inherit; background: white;
+}
+#lan-qr img { display: block; width: 100%; max-width: 24rem; margin: auto; image-rendering: pixelated; }
+#lan-video { width: 100%; max-height: 18rem; border-radius: .75rem; }
+#lan-code > * + * { margin-top: .5rem; }
+.playing .connection-bar { margin: 0 0 .3rem; }
+#lan-dialog[aria-busy="true"] { cursor: progress; }
