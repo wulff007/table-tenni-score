@@ -1,4 +1,7 @@
 import { readScore } from './score.mjs';
+import { applyAction, canUndoServe as matchCanUndoServe } from './match-actions.mjs';
+import { OnlineRoom } from './room-client.mjs';
+import { setupRoomUI } from './room-ui.mjs';
 
 const STORAGE_KEY = 'mattik-table-tennis-score:v1';
 const defaultNames = ['Игрок 1', 'Игрок 2'];
@@ -44,6 +47,21 @@ function loadState() {
 
 let { match, history } = loadState();
 let score = readScore(match);
+let onlineStatus = { active: false, writable: true, message: '' };
+const room = new OnlineRoom({
+  onState(state, { copy = false } = {}) {
+    const changedMatch = match.sharedMatchId !== state.matchId;
+    const localPause = changedMatch ? false : match.paused;
+    if (changedMatch && !copy && score.winner >= 0) history.unshift(currentResult());
+    match = { ...state.match, sharedMatchId: state.matchId, paused: localPause };
+    update();
+    renderHistory();
+  },
+  onStatus(status) {
+    onlineStatus = status;
+    renderOnlineStatus();
+  },
+});
 let screenLock = null;
 let requestingScreenLock = false;
 let screenLockRetry;
@@ -166,7 +184,7 @@ function update() {
 }
 
 window.addEventListener('storage', (event) => {
-  if (event.key !== STORAGE_KEY) return;
+  if (event.key !== STORAGE_KEY || room.active) return;
   ({ match, history } = loadState());
   score = readScore(match);
   render();
@@ -244,12 +262,35 @@ function render() {
     return row;
   }));
   byId('empty').hidden = games.length > 0;
+  renderOnlineStatus();
   void syncScreenLock();
 }
 
 function canUndoServe() {
-  return !score.gameOver && score.points.every((points) => points === 0) && score.server !== null &&
-    match.gameServers !== undefined;
+  return matchCanUndoServe(match, score);
+}
+
+function renderOnlineStatus() {
+  const { active, writable, message } = onlineStatus;
+  byId('online-status').textContent = message;
+  byId('online-open').textContent = active ? 'Общий матч' : 'Играть вместе';
+  byId('online-dialog-status').textContent = message;
+  players.forEach((button) => { button.disabled = score.gameOver || !writable; });
+  byId('undo').disabled = !writable || (!match.rallies.length && !canUndoServe());
+  byId('next-game').disabled = !writable;
+  newMatch.disabled = !writable;
+  byId('reset-statistics').disabled = active;
+}
+
+function dispatchAction(action) {
+  if (room.active) return room.submit(action);
+  const next = applyAction(match, action);
+  if (!next) return false;
+  delete next.sharedMatchId;
+  if (action.type === 'start' && score.winner >= 0) history.unshift(currentResult());
+  match = next;
+  update();
+  return true;
 }
 
 byId('exit-match').addEventListener('click', () => {
@@ -265,39 +306,14 @@ byId('resume-match').addEventListener('click', () => {
 
 players.forEach((button, player) => {
   button.addEventListener('click', () => {
-    if (score.gameOver) return;
-    match.started = true;
-    if (score.server === null) {
-      match.gameServers[score.game - 1] = player;
-      update();
-      return;
-    }
-    match.rallies.push(player);
-    match.nextGame = false;
-    update();
-    if (score.winner >= 0) {
-      byId('winner-name').focus();
-    } else if (score.gameOver) {
-      byId('next-game').focus();
-    }
+    dispatchAction({ type: score.server === null ? 'serve' : 'point', player, game: score.game });
+    if (score.winner >= 0) byId('winner-name').focus();
+    else if (score.gameOver) byId('next-game').focus();
   });
 });
-
-byId('undo').addEventListener('click', () => {
-  if (canUndoServe()) {
-    match.gameServers.pop();
-  } else {
-    match.rallies.pop();
-    match.nextGame = match.gameServers !== undefined && score.game > 1 &&
-      score.points[0] + score.points[1] === 1;
-  }
-  update();
-});
-
+byId('undo').addEventListener('click', () => dispatchAction({ type: 'undo' }));
 byId('next-game').addEventListener('click', () => {
-  match.nextGame = true;
-  update();
-  players[0].focus();
+  if (dispatchAction({ type: 'next' })) players[0].focus();
 });
 
 newMatch.addEventListener('click', () => {
@@ -319,6 +335,7 @@ byId('reset-statistics').addEventListener('click', () => {
 });
 byId('cancel-reset').addEventListener('click', () => resetDialog.close());
 byId('confirm-reset').addEventListener('click', () => {
+  if (room.active) return;
   const resetMatch = { ...freshMatch(), names: [...match.names] };
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...resetMatch, history: [] }));
@@ -339,9 +356,8 @@ byId('confirm-reset').addEventListener('click', () => {
 settings.addEventListener('submit', (event) => {
   event.preventDefault();
   const form = new FormData(settings);
-  if (score.winner >= 0) history.unshift(currentResult());
   const firstServer = form.get('firstServer');
-  match = {
+  const nextMatch = {
     ...freshMatch(),
     started: true,
     names: [form.get('left').trim() || defaultNames[0], form.get('right').trim() || defaultNames[1]],
@@ -350,13 +366,14 @@ settings.addEventListener('submit', (event) => {
     firstServer: firstServer === 'rally' ? 0 : Number(firstServer),
     gameServers: firstServer === 'rally' ? [] : undefined,
   };
+  if (!dispatchAction({ type: 'start', match: nextMatch })) return;
   dialog.close();
-  update();
   players[0].focus();
 });
 
 render();
 renderHistory();
+setupRoomUI(room, () => match);
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch((error) => {

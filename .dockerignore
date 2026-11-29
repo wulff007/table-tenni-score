@@ -1,0 +1,7 @@
+.git
+node_modules
+server/node_modules
+*.sqlite*
+server/data
+deploy/.env
+*.tgz

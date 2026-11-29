@@ -430,3 +430,12 @@ input:not([type="radio"]) {
 
 #resume-match { display: block; width: 100%; margin-top: 1.25rem; min-height: 3.5rem; }
 #exit-match { background: transparent; color: var(--muted); font-size: .82rem; }
+
+.online-bar { display: flex; align-items: center; gap: .5rem; margin: .6rem 0; }
+#online-open { min-height: 36px; padding: .3rem .65rem; font-size: .75rem; flex: none; }
+#online-status { color: var(--muted); font-size: .75rem; overflow-wrap: anywhere; }
+#online-dialog > * + *, #online-share > * + *, #online-join-section > * + * { margin-top: .7rem; }
+#online-dialog p { font-size: .85rem; color: var(--muted); }
+#online-dialog #online-error { color: #a13f32; }
+#online-qr img { display: block; width: 100%; max-width: 20rem; margin: auto; image-rendering: pixelated; }
+.playing .online-bar { margin: 0 0 .3rem; }

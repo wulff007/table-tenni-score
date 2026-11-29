@@ -1,0 +1,5 @@
+tt.mattik.app {
+    encode gzip
+    header Referrer-Policy "no-referrer"
+    reverse_proxy tennis-sync:3017
+}

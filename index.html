@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#ffffff">
   <meta name="description" content="Карманное табло для настольного тенниса">
   <title>Табло · Настольный теннис</title>
@@ -28,6 +29,10 @@
         Новый матч
       </button>
     </header>
+    <div class="online-bar">
+      <button id="online-open" class="secondary" type="button">Играть вместе</button>
+      <span id="online-status" role="status"></span>
+    </div>
     <p id="storage-error" role="status" hidden>Изменения не удалось сохранить на устройстве. Они доступны, пока эта страница открыта.</p>
     <section id="live-match" aria-label="Текущий матч">
       <div class="match-bar">
@@ -123,6 +128,29 @@
     <div class="dialog-actions">
       <button id="cancel-reset" class="secondary" type="button" autofocus>Отмена</button>
       <button id="confirm-reset" class="danger" type="button">Сбросить всё</button>
+    </div>
+  </dialog>
+  <dialog id="online-dialog" aria-labelledby="online-title">
+    <h2 id="online-title" tabindex="-1" autofocus>Общий матч</h2>
+    <p>Поделитесь ссылкой или QR. Все участники смогут вести счёт. Первый телефон можно закрыть.</p>
+    <p id="online-dialog-status" role="status"></p>
+    <p id="online-error" role="alert" hidden></p>
+    <button id="online-create" type="button">Поделиться этим матчем</button>
+    <section id="online-share" hidden>
+      <div id="online-qr"></div>
+      <label>Ссылка на матч<input id="online-link" readonly></label>
+      <button id="online-copy" class="secondary" type="button">Скопировать ссылку</button>
+      <p id="online-note">Каждый, у кого есть ссылка, сможет управлять этим матчем. Комната хранится сутки после последнего действия.</p>
+    </section>
+    <section id="online-join-section">
+      <label>Ссылка на общий матч<input id="online-invitation" type="url" placeholder="https://tt.mattik.app/#room=…" spellcheck="false"></label>
+      <p>При подключении текущий матч заменится общим. Личная история останется на устройстве.</p>
+      <button id="online-join" type="button">Подключиться</button>
+    </section>
+    <p>При отсутствии связи счёт доступен для просмотра. После подключения изменения снова доступны. Сброс личной статистики — после отключения.</p>
+    <div class="dialog-actions">
+      <button id="online-leave" class="danger-link" type="button" hidden>Отключиться</button>
+      <button id="online-close" class="secondary" type="button">Закрыть</button>
     </div>
   </dialog>
 </body>
